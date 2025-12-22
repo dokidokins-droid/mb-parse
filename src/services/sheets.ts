@@ -14,8 +14,17 @@ export class SheetsService {
 
     // Поддержка JSON напрямую из переменной или из файла
     if (config.googleCredentialsJson) {
-      credentials = JSON.parse(config.googleCredentialsJson);
-      logger.debug('Используем credentials из GOOGLE_CREDENTIALS_JSON');
+      try {
+        credentials = JSON.parse(config.googleCredentialsJson);
+        // Исправляем экранирование \n в private_key (Replit иногда ломает)
+        if (credentials.private_key) {
+          credentials.private_key = credentials.private_key.replace(/\\n/g, '\n');
+        }
+        logger.debug('Используем credentials из GOOGLE_CREDENTIALS_JSON');
+      } catch (parseError) {
+        logger.error('Ошибка парсинга GOOGLE_CREDENTIALS_JSON:', parseError);
+        throw new Error('Невалидный JSON в GOOGLE_CREDENTIALS_JSON');
+      }
     } else if (config.googleCredentialsPath && existsSync(config.googleCredentialsPath)) {
       credentials = JSON.parse(readFileSync(config.googleCredentialsPath, 'utf-8'));
       logger.debug('Используем credentials из файла');
